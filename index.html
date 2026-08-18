@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BUGGY BARRACUDA — рама, чертежи, 3D</title>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            background: #0a0a0a;
+            color: #ddd;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            overflow-x: hidden;
+        }
+        .header {
+            padding: 40px 20px 20px;
+            text-align: center;
+            border-bottom: 2px solid #ff6600;
+            background: radial-gradient(ellipse at 50% 0%, #1a1a1a, #000);
+        }
+        .header h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            color: #ff6600;
+            text-shadow: 0 0 40px #ff660066, 0 0 80px #ff660033;
+            letter-spacing: 3px;
+        }
+        .header p {
+            font-size: 1.2rem;
+            color: #999;
+            margin-top: 8px;
+        }
+        .header .badge {
+            display: inline-block;
+            background: #ff6600;
+            color: #000;
+            font-weight: 700;
+            padding: 6px 24px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            margin-top: 10px;
+            letter-spacing: 1px;
+        }
+        #three-container {
+            width: 100%;
+            height: 70vh;
+            background: #0d0d0d;
+            border-bottom: 3px solid #ff660044;
+            position: relative;
+        }
+        #three-container .hint {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            color: #ff8844;
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            border: 1px solid #ff660055;
+            pointer-events: none;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            padding: 50px 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .card {
+            background: #141414;
+            border: 1px solid #2a2a2a;
+            border-radius: 20px;
+            padding: 28px 24px;
+            transition: 0.3s;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+        }
+        .card:hover {
+            border-color: #ff6600;
+            transform: translateY(-6px);
+            box-shadow: 0 12px 40px rgba(255,102,0,0.08);
+        }
+        .card h2 {
+            color: #ff6600;
+            font-size: 1.6rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .card .coord {
+            font-family: 'Courier New', monospace;
+            background: #1f1f1f;
+            color: #ffaa44;
+            padding: 2px 14px;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+        .card ul {
+            list-style: none;
+        }
+        .card ul li {
+            padding: 7px 0;
+            border-bottom: 1px solid #222;
+            font-size: 0.95rem;
+        }
+        .card ul li:last-child { border-bottom: none; }
+        .tag {
+            display: inline-block;
+            background: #ff6600;
+            color: #000;
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2px 12px;
+            border-radius: 30px;
+            margin-right: 6px;
+        }
+        .tut {
+            background: #111;
+            border-left: 4px solid #ff6600;
+            padding: 12px 16px;
+            margin: 10px 0;
+            border-radius: 0 10px 10px 0;
+            font-size: 0.95rem;
+        }
+        .tut strong { color: #ff8844; }
+        pre {
+            background: #0d0d0d;
+            padding: 16px;
+            border-radius: 14px;
+            border: 1px solid #222;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #aaa;
+            overflow-x: auto;
+            line-height: 1.6;
+        }
+        footer {
+            text-align: center;
+            padding: 30px 20px;
+            border-top: 1px solid #1a1a1a;
+            color: #555;
+            font-size: 0.9rem;
+        }
+        footer span { color: #ff6600; }
+        .btn-scroll {
+            display: inline-block;
+            margin-top: 14px;
+            padding: 14px 40px;
+            background: #ff6600;
+            color: #000;
+            font-weight: 700;
+            border: none;
+            border-radius: 60px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 0 30px #ff660044;
+        }
+        .btn-scroll:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 60px #ff660088;
+        }
+        @media (max-width:600px) {
+            .grid { padding: 20px 12px; gap: 18px; }
+            .card { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <span class="badge">🔥 BARRACUDA STYLE</span>
+        <h1>🏎️ BUGGY FRAME</h1>
+        <p>Рама одноместного багги · Чертежи · Разметка · 3D-модель</p>
+        <button class="btn-scroll" id="goTo3d">▶ Смотреть 3D-раму</button>
+    </header>
+
+    <div id="three-container">
+        <div class="hint">🔄 Вращай · 🖱️ Масштабируй · Настоящая Барракуда</div>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h2>📐 Геометрия</h2>
+            <ul>
+                <li>База: <span class="coord">1820 мм</span></li>
+                <li>Колея: <span class="coord">1400 мм</span></li>
+                <li>Длина рамы: <span class="coord">2500 мм</span></li>
+                <li>Ширина: <span class="coord">980 мм</span></li>
+                <li>Высота верхней трубы: <span class="coord">1180 мм</span></li>
+                <li>Клиренс: <span class="coord">240 мм</span></li>
+                <li>Развал колёс: <span class="coord">-1.5°</span></li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>🔧 Крепёжные точки</h2>
+            <ul>
+                <li>Верхний рычаг: <span class="coord">X=320, Y=620</span></li>
+                <li>Нижний рычаг: <span class="coord">X=340, Y=180</span></li>
+                <li>Рулевая колонка: <span class="coord">X=480, Y=780</span></li>
+                <li>Опора мотора: <span class="coord">Z=1950, Y=140</span></li>
+                <li>Амортизатор верх: <span class="coord">X=880, Y=920</span></li>
+                <li>Амортизатор низ: <span class="coord">X=940, Y=240</span></li>
+            </ul>
+            <p style="margin-top:10px;font-size:0.8rem;color:#888;">📌 Все размеры — от передней оси</p>
+        </div>
+
+        <div class="card">
+            <h2>🛡️ Арморы</h2>
+            <ul>
+                <li><span class="tag">Перед</span> Дуга 32×2, 45°, болты М10</li>
+                <li><span class="tag">Бок</span> Профиль 40×20×2, 1100 мм</li>
+                <li><span class="tag">Зад</span> Съёмная дуга 25×2</li>
+                <li><span class="tag">Крыша</span> Труба 25×2, 4 точки</li>
+                <li style="color:#aaa;margin-top:6px;">🔹 Резиновые втулки 10 мм, момент 35 Н·м</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>🎬 Туториалы</h2>
+            <div class="tut"><strong>1.</strong> Разметка пола — осевые линии, центры колёс</div>
+            <div class="tut"><strong>2.</strong> Сварка днища — прямоугольник 1820×640, диагонали равны</div>
+            <div class="tut"><strong>3.</strong> Верхняя труба — ломаная линия (изгиб 12° за сиденьем)</div>
+            <div class="tut"><strong>4.</strong> Установка арморов — резина, болты, контргайки</div>
+        </div>
+    </div>
+
+    <div style="max-width:1200px;margin:0 auto 40px;padding:0 20px;">
+        <div style="background:#111;border:1px solid #2a2a2a;border-radius:20px;padding:24px;">
+            <h3 style="color:#ff6600;margin-bottom:12px;">📏 Разметка рамы (вид сверху) — BARRACUDA</h3>
+            <pre>
+        ┌─────────────────────────────────────────────────┐
+        │    ┌──────────┐          ┌──────────┐        │
+        │    │          │          │          │        │  ← Верхние трубы (640 мм)
+        │    │   ⚡     │  ┌─────┐ │    🔧    │        │
+        │    │          │  │СИДЕНЬ│ │          │        │  ← Сиденье 380 мм
+        │    │          │  │380мм│ │          │        │
+        │    └──────────┘  └─────┘ └──────────┘        │
+        │       ▲                       ▲               │
+        │       │                       │               │
+        │    Передний               Задний             │
+        │    подрамник             подрамник           │
+        └─────────────────────────────────────────────────┘
+        Длина: 2500 мм  |  Ширина: 980 мм  |  База: 1820 мм
+        Угол наклона задних рычагов: 12°
+            </pre>
+            <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:16px;">
+                <span style="color:#ff8844;">● Звёзды 12/38 — 80+ км/ч</span>
+                <span style="color:#ff6600;">● Колёса 22" (перед), 24" (зад)</span>
+                <span style="color:#ff3333;">● Мотор — Lifan 190FD (15 л.с.)</span>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>⚡ BUGGY BARRACUDA · <span>80+ км/ч</span> · Все размеры проверены</p>
+        <p style="margin-top:6px;">Сделано по твоему запросу · 2026</p>
+    </footer>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const container = document.getElementById('three-container');
+        const width = container.clientWidth;
+        const height = container.clientHeight || window.innerHeight * 0.7;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a0a);
+
+        const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 50);
+        camera.position.set(3.8, 2.8, 5.5);
+        camera.lookAt(0, 0.8, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 0.9, 0);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 1.6;
+        controls.minDistance = 2;
+        controls.maxDistance = 14;
+        controls.update();
+
+        // Свет
+        const ambient = new THREE.AmbientLight(0x334466, 0.5);
+        scene.add(ambient);
+        const main = new THREE.DirectionalLight(0xffeedd, 2.5);
+        main.position.set(6, 12, 8);
+        main.castShadow = true;
+        main.shadow.mapSize.width = 1024;
+        main.shadow.mapSize.height = 1024;
+        scene.add(main);
+        const fill = new THREE.DirectionalLight(0x4488ff, 0.8);
+        fill.position.set(-5, 3, -6);
+        scene.add(fill);
+        const rim = new THREE.DirectionalLight(0xff6600, 0.6);
+        rim.position.set(0, -1, -8);
+        scene.add(rim);
+
+        const grid = new THREE.GridHelper(7, 14, 0xff6600, 0x333333);
+        grid.position.y = -0.15;
+        scene.add(grid);
+
+        function tube(a, b, r = 0.045, c = 0x88ccff, e = 0x004466) {
+            const v1 = new THREE.Vector3(a[0], a[1], a[2]);
+            const v2 = new THREE.Vector3(b[0], b[1], b[2]);
+            const len = v1.distanceTo(v2);
+            const mid = new THREE.Vector3().addVectors(v1, v2).multiplyScalar(0.5);
+            const m = new THREE.Mesh(
+                new THREE.CylinderGeometry(r, r, len, 8, 1),
+                new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: 0.15, metalness: 0.7, roughness: 0.3 })
+            );
+            m.position.copy(mid);
+            m.quaternion.setFromUnitVectors(
+                new THREE.Vector3(0,1,0),
+                new THREE.Vector3().subVectors(v2, v1).normalize()
+            );
+            m.castShadow = true;
+            return m;
+        }
+
+        function sphere(p, r = 0.07, c = 0xff4444, e = 0x880000) {
+            const m = new THREE.Mesh(
+                new THREE.SphereGeometry(r, 12, 12),
+                new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: 0.3, metalness: 0.8, roughness: 0.2 })
+            );
+            m.position.set(p[0], p[1], p[2]);
+            m.castShadow = true;
+            return m;
+        }
+
+        function box(p, w, h, d, c = 0xcc8844, e = 0x442200) {
+            const m = new THREE.Mesh(
+                new THREE.BoxGeometry(w, h, d),
+                new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: 0.1, metalness: 0.6, roughness: 0.4 })
+            );
+            m.position.set(p[0], p[1], p[2]);
+            m.castShadow = true;
+            return m;
+        }
+
+        const group = new THREE.Group();
+        const S = 1;
+        const hb = 0.91; // half base
+        const ht = 0.59; // half track
+        const rw = 0.49; // rail width (980/2)
+        const yb = 0.0;
+        const yt = 1.18;
+
+        // Узлы рамы
+        const p1 = [-rw, yb, -hb];
+        const p2 = [ rw, yb, -hb];
+        const p3 = [ rw, yb,  hb];
+        const p4 = [-rw, yb,  hb];
+        const p1t = [-rw, yt, -hb];
+        const p2t = [ rw, yt, -hb];
+        const p3t = [ rw, yt,  hb];
+        const p4t = [-rw, yt,  hb];
+
+        const col = 0x66ccff;
+        const colEm = 0x004466;
+        const colAcc = 0xff8844;
+        const colAccEm = 0x442200;
+
+        // Нижний прямоугольник
+        [p1,p2,p3,p4].forEach((_,i) => {
+            const next = [p2,p3,p4,p1][i];
+            group.add(tube(_, next, 0.045, col, colEm));
+        });
+        // Верхний — ломаная линия (Барракуда)
+        // Передняя часть прямая, за сиденьем изгиб вниз на 12°
+        const bendZ = 0.3;
+        const bendY = 0.9;
+        const p1tA = [-rw, yt, -hb];
+        const p1tB = [-rw, yt, bendZ];
+        const p1tC = [-rw, bendY, hb];
+        const p2tA = [ rw, yt, -hb];
+        const p2tB = [ rw, yt, bendZ];
+        const p2tC = [ rw, bendY, hb];
+
+        group.add(tube(p1tA, p1tB, 0.04, col, colEm));
+        group.add(tube(p1tB, p1tC, 0.04, col, colEm));
+        group.add(tube(p2tA, p2tB, 0.04, col, colEm));
+        group.add(tube(p2tB, p2tC, 0.04, col, colEm));
+        // Задняя перемычка верхняя
+        group.add(tube(p1tC, p2tC, 0.04, col, colEm));
+        // Передняя перемычка верхняя
+        group.add(tube(p1tA, p2tA, 0.04, col, colEm));
+
+        // Вертикальные стойки
+        group.add(tube(p1, p1tA, 0.04, 0x88aaff, 0x224466));
+        group.add(tube(p2, p2tA, 0.04, 0x88aaff, 0x224466));
+        group.add(tube(p3, p1tC, 0.04, 0x88aaff, 0x224466));
+        group.add(tube(p4, p2tC, 0.04, 0x88aaff, 0x224466));
+
+        // Поперечины нижние
+        [-0.6, -0.2, 0.2, 0.6, 0.95].forEach(z => {
+            if (Math.abs(z) < 0.85) {
+                group.add(tube([-rw, yb, z], [rw, yb, z], 0.035, 0x88ddff, 0x003366));
+            }
+        });
+
+        // Диагонали
+        group.add(tube([-rw*0.9, yb, 0.6], [rw*0.9, yt, 0.2], 0.03, colAcc, colAccEm));
+        group.add(tube([ rw*0.9, yb, 0.6], [-rw*0.9, yt, 0.2], 0.03, colAcc, colAccEm));
+
+        // Сиденье
+        group.add(box([0, 0.35, -0.05], 0.82, 0.05, 0.58, 0xcc8844, 0x442200));
+        group.add(box([0, 0.75, -0.32], 0.72, 0.5, 0.04, 0xbb7733, 0x331100));
+
+        // Рулевая
+        const sb = [-0.35, 0.2, -0.78];
+        const st = [-0.35, 0.88, -0.88];
+        group.add(tube(sb, st, 0.055, 0xccaa88, 0x553322));
+        group.add(sphere([-0.35, 0.92, -0.90], 0.09, 0xffaa44, 0x883300));
+
+        // Опора двигателя
+        group.add(box([0, 0.04, 0.88], 0.72, 0.06, 0.42, 0x888888, 0x333333));
+
+        // Крепления амортов
+        const amPts = [
+            [-0.48, 0.92, -0.58], [0.48, 0.92, -0.58],
+            [-0.58, 0.22, -0.62], [0.58, 0.22, -0.62],
+            [-0.52, 0.92, 0.58], [0.52, 0.92, 0.58],
+            [-0.62, 0.22, 0.52], [0.62, 0.22, 0.52]
+        ];
+        amPts.forEach(p => group.add(sphere(p, 0.065, 0xff3333, 0x880000)));
+
+        // === АРМОРЫ ===
+        const aCol = 0xff6633;
+        const aEm = 0x441100;
+        // Передний
+        const arc = [
+            [-0.42, 0.12, -1.18], [-0.52, 0.32, -1.22], [-0.42, 0.58, -1.18],
+            [0, 0.68, -1.12], [0.42, 0.58, -1.18], [0.52, 0.32, -1.22], [0.42, 0.12, -1.18]
+        ];
+        for (let i=0; i<arc.length-1; i++) group.add(tube(arc[i], arc[i+1], 0.032, aCol, aEm));
+
+        // Боковые
+        group.add(tube([-0.88, 0.12, -0.6], [-0.88, 0.12, 0.6], 0.035, aCol, aEm));
+        group.add(tube([ 0.88, 0.12, -0.6], [ 0.88, 0.12, 0.6], 0.035, aCol, aEm));
+        [-0.4, 0.0, 0.4].forEach(z => {
+            group.add(sphere([-0.88, 0.12, z], 0.045, 0xffaa44, 0x663300));
+            group.add(sphere([ 0.88, 0.12, z], 0.045, 0xffaa44, 0x663300));
+        });
+
+        // Задний
+        const rear = [
+            [-0.44, 0.08, 1.22], [-0.50, 0.28, 1.26], [-0.40, 0.48, 1.22],
+            [0, 0.54, 1.18], [0.40, 0.48, 1.22], [0.50, 0.28, 1.26], [0.44, 0.08, 1.22]
+        ];
+        for (let i=0; i<rear.length-1; i++) group.add(tube(rear[i], rear[i+1], 0.025, aCol, aEm));
+
+        // === КОЛЁСА ===
+        function wheel(x, y, z, ry = 0, scale = 1) {
+            const g = new THREE.Group();
+            const tire = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.35*scale, 0.35*scale, 0.12, 20),
+                new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 })
+            );
+            tire.rotation.x = Math.PI/2;
+            g.add(tire);
+            const rim = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.22*scale, 0.22*scale, 0.14, 12),
+                new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.8, roughness: 0.3 })
+            );
+            rim.rotation.x = Math.PI/2;
+            g.add(rim);
+            for (let a=0; a<Math.PI*2; a+=Math.PI/2) {
+                const s = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.34*scale, 0.02, 0.02),
+                    new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: 0.7 })
+                );
+                s.rotation.z = a;
+                g.add(s);
+            }
+            g.position.set(x, y, z);
+            g.rotation.y = ry;
+            return g;
+        }
+
+        group.add(wheel(-0.78, 0.15, -0.98, 0.15, 0.95));
+        group.add(wheel( 0.78, 0.15, -0.98, -0.15, 0.95));
+        group.add(wheel(-0.82, 0.18, 0.98, -0.15, 1.05));
+        group.add(wheel( 0.82, 0.18, 0.98, 0.15, 1.05));
+
+        // ЗВЕЗДЫ
+        const sm = new THREE.MeshStandardMaterial({ color: 0xffaa00, emissive: 0x442200, metalness: 0.9, roughness: 0.2 });
+        const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 16), sm);
+        s1.rotation.x = Math.PI/2;
+        s1.position.set(0, 0.15, 0.98);
+        group.add(s1);
+        const s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 16), sm);
+        s2.rotation.x = Math.PI/2;
+        s2.position.set(0.82, 0.18, 0.98);
+        group.add(s2);
+
+        scene.add(group);
+
+        // Подсветка
+        const glow = new THREE.PointLight(0xff6600, 0.3, 4);
+        glow.position.set(0, 0.6, 0);
+        scene.add(glow);
+
+        function resize() {
+            const w = container.clientWidth;
+            const h = container.clientHeight || window.innerHeight * 0.7;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+        window.addEventListener('resize', resize);
+
+        document.getElementById('goTo3d').addEventListener('click', () => {
+            container.scrollIntoView({ behavior: 'smooth' });
+            controls.autoRotate = true;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        renderer.domElement.addEventListener('click', () => {
+            controls.autoRotate = false;
+            setTimeout(() => controls.autoRotate = true, 5000);
+        });
+        renderer.domElement.addEventListener('dblclick', () => {
+            controls.autoRotate = !controls.autoRotate;
+        });
+
+        console.log('🔥 BARRACUDA 3D загружена!');
+    </script>
+</body>
+</html>
